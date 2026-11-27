@@ -53,9 +53,10 @@ Describe 'Struktur repositori' {
         Assert-Match $c 'Test-Scripts\.ps1'
     }
 
-    It 'CI menjalankan test Pester' {
+    It 'CI menjalankan test Pester dengan coverage' {
         $c = Get-Content -LiteralPath (Join-Path $RepoRoot '.github\workflows\ci.yml') -Raw
-        Assert-Match $c 'Run-Tests\.ps1'
+        Assert-Match $c 'Run-Coverage\.ps1'
+        Assert-Match $c 'coverage-jacoco'
     }
 
     It 'README (ID) menyebut Menu.cmd' {
@@ -84,5 +85,22 @@ Describe 'Struktur repositori' {
         $c = Get-Content -LiteralPath (Join-Path $RepoRoot 'Menu.ps1') -Raw
         Assert-Match $c '02-Connect-Win7\.cmd'
         Assert-Match $c '\$server, \$share, \$user'
+    }
+
+    It 'pohon troubleshooting punya diagram alur dan tabel gejala' {
+        foreach ($rel in @('docs\troubleshooting.md', 'docs\troubleshooting.en.md')) {
+            $c = Get-Content -LiteralPath (Join-Path $RepoRoot $rel) -Raw
+            Assert-Match $c 'mermaid'
+            Assert-Match $c 'flowchart TD'
+            Assert-Match $c '0x0000011b'
+            Assert-Match $c '-Doctor'
+        }
+    }
+
+    It 'runner coverage memakai ambang dan menulis JaCoCo' {
+        $c = Get-Content -LiteralPath (Join-Path $RepoRoot 'tests\Run-Coverage.ps1') -Raw
+        Assert-Match $c 'MinimumCoverage'
+        Assert-Match $c 'JaCoCo'
+        Assert-Match $c 'New-PesterConfiguration'
     }
 }

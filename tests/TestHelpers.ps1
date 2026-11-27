@@ -128,6 +128,9 @@ function Get-RequiredFiles {
         'client\Win10\02-Connect-Win10.ps1'
         'client\Win11\02-Connect-Win11.ps1'
         '.github\workflows\ci.yml'
+        'tests\Run-Coverage.ps1'
+        'docs\troubleshooting.md'
+        'docs\troubleshooting.en.md'
     )
 }
 

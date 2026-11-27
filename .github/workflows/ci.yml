@@ -25,7 +25,7 @@ jobs:
         run: ./tools/dev/Test-Scripts.ps1
 
   test:
-    name: Pester tests
+    name: Pester tests & coverage
     runs-on: windows-latest
 
     steps:
@@ -36,8 +36,16 @@ jobs:
         shell: pwsh
         run: |
           Set-PSRepository -Name PSGallery -InstallationPolicy Trusted -ErrorAction SilentlyContinue
-          Install-Module Pester -Force -Scope CurrentUser -SkipPublisherCheck -MinimumVersion 5.0.0 -MaximumVersion 6.99.99
+          Install-Module Pester -Force -Scope CurrentUser -SkipPublisherCheck -MinimumVersion 5.1.0 -MaximumVersion 6.99.99
 
-      - name: Run tests
+      - name: Run tests with coverage
         shell: pwsh
-        run: ./tests/Run-Tests.ps1
+        run: ./tests/Run-Coverage.ps1 -MinimumCoverage 30
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-jacoco
+          path: coverage.xml
+          if-no-files-found: ignore

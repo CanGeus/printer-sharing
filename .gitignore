@@ -1,2 +1,3 @@
 logs/
 tests/_tmp_negative/
+coverage.xml
