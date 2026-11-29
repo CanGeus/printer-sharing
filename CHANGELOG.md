@@ -81,6 +81,12 @@ dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
   skenario negatif (unshare/koneksi gagal) bisa diuji tanpa mengubah printer asli.
 - Folder log dipusatkan di `$Script:LogDir` agar test pre-check negatif bisa
   memakai folder sementara tanpa menyentuh `%ProgramData%` asli.
+- **CI `Pester tests & coverage` gagal di PowerShell 7**: `JavaScriptSerializer`
+  tidak bisa dipakai di .NET modern (`System.Web.UI.WebResourceAttribute` tidak
+  tersedia). `Read-BackupForVerify` kini memakai cmdlet JSON bawaan bila tersedia
+  (dicari lewat `-Verb ConvertFrom -Noun Json` agar tetap lolos cek PS 2.0) dan
+  hanya memakai `JavaScriptSerializer` sebagai fallback Windows 7. Fixture test
+  juga ditulis dengan `ConvertTo-Json`.
 
 ## [1.0.0] - 2026-11-17
 

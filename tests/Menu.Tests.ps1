@@ -441,9 +441,9 @@ Describe 'Menu.ps1 - skenario negatif & verifikasi' {
                 OldValue = 'sebelum'
             }
             $data = @{ Registry = @($entry) }
-            Add-Type -AssemblyName 'System.Web.Extensions'
-            $js = New-Object System.Web.Script.Serialization.JavaScriptSerializer
-            $js.Serialize($data) | Set-Content -LiteralPath $tmp -Encoding UTF8
+            # JavaScriptSerializer gagal di PowerShell 7 (System.Web.UI), jadi
+            # fixture ditulis dengan cmdlet JSON yang ada di PS 5.1 dan PS 7.
+            $data | ConvertTo-Json -Depth 5 -Compress | Set-Content -LiteralPath $tmp -Encoding UTF8
 
             Assert-True (Test-RollbackApplied -BackupFile $tmp)
             New-ItemProperty -Path $regPath -Name 'Probe' -Value 'sesudah' -Force | Out-Null

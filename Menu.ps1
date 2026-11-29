@@ -1092,8 +1092,17 @@ function Read-BackupForVerify {
 
     # Out-String dipakai karena Get-Content -Raw baru ada di PowerShell 3.0.
     $json = (Get-Content -LiteralPath $Path | Out-String)
-    # JavaScriptSerializer tersedia di .NET 3.5 (PowerShell 2.0 / Windows 7),
-    # jadi tidak bergantung pada cmdlet JSON yang hanya ada di PS 3.0+.
+
+    # PSDI: pakai cmdlet JSON bawaan bila tersedia (PS 3.0+ / PowerShell 7).
+    # Cmdlet dicari lewat Verb+Noun supaya Menu.ps1 tetap lolos pemeriksa
+    # kompatibilitas PS 2.0 (Windows 7 tidak punya cmdlet JSON).
+    $jsonCmd = Get-Command -Verb 'ConvertFrom' -Noun 'Json' -ErrorAction SilentlyContinue
+    if ($null -ne $jsonCmd) {
+        try { return & $jsonCmd -InputObject $json }
+        catch { }
+    }
+
+    # Fallback untuk PowerShell 2.0: JavaScriptSerializer dari .NET 3.5.
     try {
         Add-Type -AssemblyName 'System.Web.Extensions' -ErrorAction Stop
         $js = New-Object System.Web.Script.Serialization.JavaScriptSerializer
