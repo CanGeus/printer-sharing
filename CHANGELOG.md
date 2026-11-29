@@ -24,10 +24,39 @@ dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
   perbaikan sudah diterapkan) dan menampilkan hasilnya sebagai `[OK]`/`[WARN]`.
 - **Prompt nama pengguna** pada menu KLIEN > batch Windows 7 (password tidak
   pernah ditanyakan/dioper lewat menu).
+- **Ekspor laporan diagnosa** ke file teks (`diagnosa-<waktu>.txt` di folder log)
+  setelah menjalankan DIAGNOSA, berisi pre-check + hasil diagnosa lengkap.
+- **Menu STATUS** (`9`) - ringkasan kondisi PC: peran host/klien, hak Administrator,
+  Spooler, jumlah printer, koneksi ke host, profil jaringan, backup terakhir, versi.
+- **Menu UJI CETAK** (`10`) - kirim halaman uji ke printer yang dipilih dari daftar.
+- **Sambung dari daftar host** - setelah KLIEN > `1` menampilkan printer shared,
+  pengguna bisa menjawab `y` lalu memilih nomor printer untuk langsung menyambung.
+- **Dry-run di hampir semua operasi** - unshare, perbaikan, dan rollback kini
+  menawarkan simulasi seperti yang sudah ada di HOST.
+- **Verifikasi rollback** - setelah rollback, nilai registry di dalam backup
+  dibandingkan dengan kondisi saat ini (PowerShell 2.0 memakai
+  `JavaScriptSerializer` karena `ConvertFrom-Json` tidak tersedia).
+- **Cek bentrok nama share** sebelum membagikan printer.
+- **Ringkasan perubahan + jaminan backup** sebelum menerapkan perbaikan
+  kompatibilitas Windows 7; pre-check Repair kini juga memeriksa backup.
+- **Mode DOCTOR / CLI** pada `Menu.ps1`: `-Doctor`, `-Action status|report|help`,
+  `-Server`, `-Share`, `-Language`, dan `-ConfigPath`. Semua mode CLI non-interaktif
+  (tidak menunggu Enter) sehingga cocok untuk *scheduled task* dan monitoring.
+- **Config unattended** di `%ProgramData%\PrinterShare\config.txt` dengan kunci
+  `Language`, `DoctorReport`, dan `DoctorStrict`. `DoctorStrict=1` membuat
+  `-Doctor` keluar dengan kode 1 bila ada pemeriksaan `FAIL`.
+- **Profil koneksi terakhir** di `%ProgramData%\PrinterShare\last-connection.txt`
+  (server, share, username). Ditawarkan ulang saat KLIEN menyambung dan bisa
+  dilihat/dihapus lewat menu `2` → `6`.
 - **Test Pester** (`tests/`) untuk logika menu, kelengkapan struktur repositori,
   dan pemeriksa kualitas, plus runner `tests/Run-Tests.ps1`.
+- **Pohon troubleshooting** (`docs/troubleshooting.md` dan versi English) berisi
+  diagram alur Mermaid, cuplikan output asli menu/Doctor, dan tabel gejala → tindakan.
+- **Runner coverage** (`tests/Run-Coverage.ps1`) mengukur cakupan test terhadap
+  `Menu.ps1` dan menulis laporan JaCoCo `coverage.xml` dengan ambang yang bisa diatur.
 - **`.editorconfig`** untuk menyeragamkan encoding, indentasi, dan akhir baris antar editor.
-- CI kini juga menjalankan test Pester (`test` job) selain lint.
+- CI kini juga menjalankan test Pester beserta coverage (`test` job) selain lint,
+  dan mengunggah laporan sebagai artifact `coverage-jacoco`.
 
 ### Security
 
@@ -45,6 +74,19 @@ dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
   Pester 3.x: setup dipindah ke `BeforeAll` karena Pester 5+ menjalankan setiap
   `It` di scope terpisah.
 - CI memasang Pester pada rentang versi 5.0.0-6.99.99 agar hasilnya dapat diulang.
+- Pre-check dengan konteks `Diagnose` kini ikut memeriksa konektivitas host
+  (port 445) saat `-Server` diisi, sehingga mode `-Doctor`/ekspor laporan
+  melaporkan kegagalan jaringan dengan benar.
+- Fungsi verifikasi kini menerima data tiruan opsional (`-Shared`, `-Names`) sehingga
+  skenario negatif (unshare/koneksi gagal) bisa diuji tanpa mengubah printer asli.
+- Folder log dipusatkan di `$Script:LogDir` agar test pre-check negatif bisa
+  memakai folder sementara tanpa menyentuh `%ProgramData%` asli.
+- **CI `Pester tests & coverage` gagal di PowerShell 7**: `JavaScriptSerializer`
+  tidak bisa dipakai di .NET modern (`System.Web.UI.WebResourceAttribute` tidak
+  tersedia). `Read-BackupForVerify` kini memakai cmdlet JSON bawaan bila tersedia
+  (dicari lewat `-Verb ConvertFrom -Noun Json` agar tetap lolos cek PS 2.0) dan
+  hanya memakai `JavaScriptSerializer` sebagai fallback Windows 7. Fixture test
+  juga ditulis dengan `ConvertTo-Json`.
 
 ## [1.0.0] - 2026-11-17
 

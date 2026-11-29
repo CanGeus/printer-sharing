@@ -33,10 +33,12 @@ Dibuat khusus untuk mengatasi error printer sharing Windows yang sering muncul a
 - [Struktur Direktori](#-struktur-direktori)
 - [Persiapan Awal](#-persiapan-awal)
 - [Cara Cepat (Menu Interaktif)](#-cara-cepat-menu-interaktif)
+- [Mode CLI & Profil Koneksi](#-mode-cli--profil-koneksi)
 - [Panduan Penggunaan](#-panduan-penggunaan)
   - [Langkah 1: Setup di PC Host](#langkah-1--setup-di-pc-host)
   - [Langkah 2: Sambungkan dari PC Klien](#langkah-2--sambungkan-dari-pc-klien)
 - [Diagnosa & Pemeriksaan](#-diagnosa--pemeriksaan)
+- [Pohon Troubleshooting](#-pohon-troubleshooting)
 - [Rollback (Kembalikan Pengaturan)](#-rollback-kembalikan-pengaturan)
 - [Tabel Solusi Error Umum](#-tabel-solusi-error-umum)
 - [Prinsip Keamanan](#-prinsip-keamanan)
@@ -55,6 +57,16 @@ Dibuat khusus untuk mengatasi error printer sharing Windows yang sering muncul a
 - **Pemeriksaan Awal (*Pre-check*)**: sebelum menjalankan operasi, menu memeriksa hak Administrator, versi Windows, layanan *Print Spooler*, ketersediaan printer, konektivitas host (port 445), dan ketersediaan file backup. Bila ada masalah serius, operasi dibatalkan otomatis.
 - **Verifikasi Akhir Otomatis**: setelah operasi, menu memastikan hasilnya nyata — printer benar-benar dibagikan, terpasang di klien, atau nilai registry perbaikan sudah diterapkan.
 - **Tanpa Password di Command Line**: kredensial host diminta secara tersembunyi dan tidak pernah dikirim lewat argumen command line (tidak terlihat di daftar proses).
+- **Laporan Diagnosa**: hasil diagnosa bisa diekspor ke file teks untuk dibagikan ke IT support.
+- **Dashboard STATUS** & **Uji Cetak**: ringkasan kondisi PC dalam satu layar dan tombol kirim halaman uji langsung dari menu.
+- **Sambung dari Daftar Host**: setelah daftar printer host ditampilkan, cukup pilih nomornya untuk menyambung (tanpa mengetik nama share).
+- **Dry-run di Semua Operasi**: sebelum membagikan, berhenti membagikan, memperbaiki, atau rollback, Anda bisa memilih simulasi untuk melihat apa yang akan dilakukan tanpa mengubah sistem.
+- **Verifikasi Rollback**: setelah rollback, menu membandingkan nilai registry dengan file backup dan menampilkan hasilnya (`[OK]`/`[WARN]`).
+- **Cek Bentrok Nama Share**: menu memperingatkan bila nama share yang dipilih sudah dipakai printer lain.
+- **Ringkasan Perubahan**: sebelum perbaikan kompatibilitas, menu menampilkan ringkasan perubahan + jaminan bahwa nilai lama disimpan ke file backup.
+- **Mode DOCTOR / CLI**: pemeriksaan kesehatan cepat tanpa menu (`-Doctor`), ringkasan status (`-Action status`), ekspor laporan (`-Action report`), dan bantuan (`-Action help`) — semuanya non-interaktif, cocok untuk *scheduled task*.
+- **Config Unattended**: default mode CLI diatur lewat file `config.txt` (`Language`, `DoctorReport`, `DoctorStrict`). Tidak ada password di config.
+- **Profil Koneksi Terakhir**: host, nama share, dan username diingat setelah koneksi berhasil, lalu ditawarkan ulang saat menyambung berikutnya (tanpa password).
 
 ---
 
@@ -162,6 +174,8 @@ Tidak ingin mengetik perintah panjang di PowerShell? Cukup pakai **menu interakt
    6. LOG       - Lihat log & backup terakhir
    7. BANTUAN   - Panduan singkat & buka README
    8. BAHASA    - Ganti bahasa (ID/EN)
+   9. STATUS    - Ringkasan kondisi PC ini
+  10. UJI CETAK - Kirim halaman uji ke printer
    0. KELUAR
 ```
 
@@ -170,12 +184,64 @@ Menu otomatis mendeteksi versi Windows (7 / 10 / 11) dan memilih script yang tep
 > [!TIP]
 > - **HOST**: pilih menu `1` → `2` untuk membagikan printer. Anda cukup memilih printer dari daftar, lalu menjawab pertanyaan seperti *"Ada klien Windows 7?"*. Menu `1` → `4` untuk berhenti membagikan (unshare).
 > - **KLIEN**: pilih menu `2` → `2` untuk menyambung. Khusus Windows 7 32-bit, gunakan pilihan *mode LocalPort* dan masukkan path driver `.inf`.
-> - **DIAGNOSA**: pilih menu `3` (aman, tidak mengubah apa pun).
+> - **DIAGNOSA**: pilih menu `3` (aman, tidak mengubah apa pun). Setelah selesai, Anda bisa menjawab **y** untuk menyimpan laporan lengkap ke file teks di folder log (mis. `diagnosa-20261126-130034.txt`) — praktis untuk dikirim ke IT support.
+> - **KLIEN dari daftar**: pilih menu `2` → `1` untuk melihat printer yang dibagikan host; setelah itu Anda bisa menjawab **y** dan memilih nomor printer untuk langsung menyambung tanpa mengetik nama share.
+> - **STATUS**: pilih menu `9` untuk ringkasan kondisi PC (peran host/klien, Administrator, Spooler, jumlah printer, koneksi ke host, profil jaringan, backup terakhir, versi).
+> - **UJI CETAK**: pilih menu `10` untuk mengirim halaman uji ke printer yang dipilih.
 > - **LOG**: pilih menu `6` untuk melihat log/backup terbaru, membuka foldernya, atau menampilkan isinya.
 > - **BAHASA**: pilih menu `8` untuk berganti antara Bahasa Indonesia dan English; pilihan disimpan.
 > - **Pemeriksaan awal**: setiap operasi diawali pemeriksaan singkat (Administrator, Spooler, printer, konektivitas host, backup). Bila ada masalah serius, operasi dibatalkan otomatis.
-> - **Verifikasi akhir**: setelah operasi, menu menampilkan hasil pemeriksaan akhir (`[OK]`/`[WARN]`) agar Anda tahu operasinya benar-benar berhasil.
+> - **Verifikasi akhir**: setelah operasi, menu menampilkan hasil pemeriksaan akhir (`[OK]`/`[WARN]`) agar Anda tahu operasinya benar-benar berhasil. Setelah ROLLBACK, nilai registry juga dibandingkan dengan file backup.
+> - **Simulasi (dry-run)**: hampir semua operasi menawarkan dry-run — jawab `y` untuk melihat rencana tanpa mengubah apa pun.
+> - **Bentrok nama share**: bila nama share sudah dipakai printer lain, menu akan memperingatkan dan menawarkan pembatalan.
+> - **Profil terakhir**: setelah koneksi berhasil, host/share/username disimpan. Saat menyambung lagi, jawab **y** untuk memakai ulang atau pilih menu `2` → `6` untuk melihat/menghapus profil. Password tidak pernah disimpan.
 > - Menu ini hanya **membungkus** script asli di folder `host\`, `client\`, dan `tools\`; pemakaian manual lewat PowerShell tetap tersedia seperti dijelaskan di bawah.
+
+---
+
+## 🤖 Mode CLI & Profil Koneksi
+
+Kalau ingin menjalankan pemeriksaan tanpa menekan tombol (misalnya dari *Task Scheduler* atau skrip pemantau), `Menu.ps1` bisa dipanggil langsung:
+
+```powershell
+# Pemeriksaan cepat (read-only) — disarankan
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Doctor
+
+# Cek host tertentu; periksa juga port SMB 445
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Doctor -Server HOST-PC
+
+# Ringkasan kondisi PC / ekspor laporan / bantuan
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Action status
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Action report -Server HOST-PC -Share NAMA
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Action help
+```
+
+| Opsi | Fungsi |
+| --- | --- |
+| `-Doctor` | Pemeriksaan awal + STATUS + diagnosa, tanpa mengubah sistem |
+| `-Action status` | Ringkasan kondisi PC saja |
+| `-Action report` | Simpan laporan diagnosa ke folder log |
+| `-Action help` | Tampilkan daftar opsi |
+| `-Server HOST` | Nama/IP host yang ingin diperiksa |
+| `-Share NAMA` | Nama share untuk laporan |
+| `-Language id\|en` | Ganti bahasa hanya untuk sesi ini |
+| `-ConfigPath PATH` | Pakai file config alternatif |
+
+**Config unattended** — buat file `%ProgramData%\PrinterShare\config.txt`:
+
+```text
+# Opsi untuk mode CLI / Doctor
+Language=id
+DoctorReport=1
+DoctorStrict=1
+```
+
+- `DoctorReport=1` menyimpan laporan otomatis setelah `-Doctor`.
+- `DoctorStrict=1` membuat `-Doctor` keluar dengan **kode 1** bila ada pemeriksaan `FAIL` (berguna untuk alarm di CI/monitoring). Tanpa ini, kode keluar selalu `0`.
+- **Jangan pernah menaruh password di file ini.**
+- File config tidak mengubah perilaku menu interaktif; pilihan bahasa di menu tetap tersimpan di `lang.txt`.
+
+**Profil koneksi terakhir** disimpan di `%ProgramData%\PrinterShare\last-connection.txt` berisi `Server`, `ShareName`, `User`, dan `SavedAt`. Profil hanya ditulis setelah koneksi terverifikasi, ditawarkan ulang saat KLIEN menyambung, dan bisa dihapus lewat menu `2` → `6`. Kata sandi tidak pernah ditulis ke file ini.
 
 ---
 
@@ -307,6 +373,19 @@ Script ini akan memeriksa:
 
 ---
 
+## 🌳 Pohon Troubleshooting
+
+Bila printer tidak muncul atau cetak gagal, ikuti pohon keputusan di
+[`docs/troubleshooting.md`](docs/troubleshooting.md) (English:
+[`docs/troubleshooting.en.md`](docs/troubleshooting.en.md)). Dokumen itu berisi
+diagram alur, cuplikan output asli menu/Doctor, dan tabel gejala → tindakan.
+
+Langkah pertama selalu aman: jalankan `Menu.ps1 -Doctor` di PC bermasalah. Bila
+error `0x0000011b`/`0x00000bc4`, gunakan HOST → `4` PERBAIKAN; bila ragu setelah
+perbaikan, HOST → `5` ROLLBACK (verifikasi otomatis menampilkan `[OK]`/`[WARN]`).
+
+---
+
 ## 🔄 Rollback (Kembalikan Pengaturan)
 
 Setiap kali script host dijalankan, toolkit otomatis menyimpan status sebelumnya ke folder `C:\ProgramData\PrinterShare\logs\`.
@@ -384,8 +463,18 @@ Bila Pester belum terpasang:
 Install-Module Pester -Scope CurrentUser -Force
 ```
 
-CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan pemeriksaan dan test ini
-otomatis pada setiap `push` dan `pull request`.
+Untuk mengukur cakupan test terhadap `Menu.ps1` (dibutuhkan Pester 5.1+):
+
+```powershell
+.\tests\Run-Coverage.ps1 -MinimumCoverage 30
+```
+
+Perintah ini menjalankan seluruh test dan menulis laporan `coverage.xml` (JaCoCo)
+di root repositori. Default ambangnya 30%; CI memakai ambang yang sama dan
+mengunggah laporan sebagai artifact `coverage-jacoco`.
+
+CI GitHub Actions (`.github/workflows/ci.yml`) menjalankan pemeriksaan, test, dan
+coverage ini otomatis pada setiap `push` dan `pull request`.
 
 ---
 

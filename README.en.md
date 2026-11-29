@@ -33,10 +33,12 @@ Specifically built to eliminate recurring Windows printer sharing errors caused 
 - [Directory Structure](#-directory-structure)
 - [Prerequisites](#-prerequisites)
 - [Quick Start (Interactive Menu)](#-quick-start-interactive-menu)
+- [CLI Mode & Connection Profile](#-cli-mode--connection-profile)
 - [Quick Start Guide](#-quick-start-guide)
   - [Step 1: Setup on the Host PC](#step-1--setup-on-the-host-pc)
   - [Step 2: Connect from Client PCs](#step-2--connect-from-client-pcs)
 - [Diagnostics & Verification](#-diagnostics--verification)
+- [Troubleshooting Tree](#-troubleshooting-tree)
 - [Rollback (Restore Defaults)](#-rollback-restore-defaults)
 - [Common Troubleshooting & Error Codes](#-common-troubleshooting--error-codes)
 - [Security Principles](#-security-principles)
@@ -55,6 +57,16 @@ Specifically built to eliminate recurring Windows printer sharing errors caused 
 - **Pre-check**: before running an operation, the menu verifies Administrator rights, Windows version, the *Print Spooler* service, printer availability, host connectivity (port 445), and backup availability. Serious problems cancel the operation automatically.
 - **Automatic Final Verification**: after an operation, the menu confirms the real result — the printer is actually shared, installed on the client, or the repair registry value is applied.
 - **No Password on the Command Line**: host credentials are requested silently and are never passed as command-line arguments (so they never appear in the process list).
+- **Diagnostic Report**: export diagnostic results to a text file to share with IT support.
+- **STATUS Dashboard & Test Print**: a one-screen snapshot of the PC plus a test-page button directly in the menu.
+- **Connect from Host List**: after listing printers on a host, just pick a number to connect (no need to type the share name).
+- **Dry-run for Every Operation**: before sharing, unsharing, repairing, or rolling back, you can choose a simulation to see what would happen without changing the system.
+- **Rollback Verification**: after a rollback, the menu compares registry values with the backup file and reports `[OK]`/`[WARN]`.
+- **Share-Name Conflict Check**: the menu warns when the chosen share name is already used by another printer.
+- **Change Summary**: before applying the compatibility fix, the menu shows a summary of changes and confirms that old values are saved to a backup.
+- **DOCTOR / CLI Mode**: a fast read-only health check (`-Doctor`), a status snapshot (`-Action status`), report export (`-Action report`), and help (`-Action help`) — all non-interactive and suitable for scheduled tasks.
+- **Unattended Config**: CLI defaults live in `config.txt` (`Language`, `DoctorReport`, `DoctorStrict`). No passwords in the config.
+- **Last Connection Profile**: host, share name, and username are remembered after a successful connection and offered again on the next connect (never the password).
 
 ---
 
@@ -162,6 +174,8 @@ Don't want to type long PowerShell commands? Use the **interactive menu** instea
    6. LOGS      - View recent logs & backups
    7. HELP      - Quick guide & open README
    8. LANGUAGE  - Switch language (ID/EN)
+   9. STATUS    - Snapshot of this PC
+  10. TEST PRINT - Send a test page to a printer
    0. EXIT
 ```
 
@@ -170,12 +184,64 @@ The menu detects your Windows version (7 / 10 / 11) and picks the right script, 
 > [!TIP]
 > - **HOST**: choose `1` → `2` to share a printer. Just pick the printer from the list and answer prompts such as *"Are there Windows 7 clients?"*. Use `1` → `4` to stop sharing (unshare).
 > - **CLIENT**: choose `2` → `2` to connect. For Windows 7 32-bit, use the *LocalPort* option and provide the `.inf` driver path.
-> - **DIAGNOSTICS**: choose `3` (safe, changes nothing).
+> - **DIAGNOSTICS**: choose `3` (safe, changes nothing). Afterwards, answer **y** to save a full text report in the log folder (e.g. `diagnosa-20261126-130034.txt`) — handy for sending to IT support.
+> - **CLIENT from list**: choose `2` → `1` to list printers shared by a host; you can then answer **y** and pick a number to connect directly without typing the share name.
+> - **STATUS**: choose `9` for a snapshot of this PC (host/client role, Administrator, Spooler, printer count, host connections, network profile, latest backup, version).
+> - **TEST PRINT**: choose `10` to send a test page to a selected printer.
 > - **LOGS**: choose `6` to list recent logs/backups, open the folder, or view the content.
 > - **LANGUAGE**: choose `8` to switch between Indonesian and English; the choice is remembered.
 > - **Pre-check**: every operation starts with a short check (Administrator, Spooler, printer, host connectivity, backup). Serious problems cancel the operation automatically.
-> - **Final verification**: after an operation the menu shows the result (`[OK]`/`[WARN]`) so you know it truly succeeded.
+> - **Final verification**: after an operation the menu shows the result (`[OK]`/`[WARN]`) so you know it truly succeeded. After a ROLLBACK, registry values are also compared with the backup file.
+> - **Dry-run**: most operations offer a dry-run — answer `y` to see the plan without changing anything.
+> - **Share-name conflict**: if the share name is already used by another printer, the menu warns and offers to cancel.
+> - **Last profile**: after a successful connection the host/share/username are saved. On the next connect, answer **y** to reuse them, or choose menu `2` → `6` to view/clear the profile. Passwords are never saved.
 > - The menu only **wraps** the original scripts in `host\`, `client\`, and `tools\`; manual PowerShell usage below still works exactly as before.
+
+---
+
+## 🤖 CLI Mode & Connection Profile
+
+To run checks without pressing keys (for example from *Task Scheduler* or a monitoring script), call `Menu.ps1` directly:
+
+```powershell
+# Fast read-only health check (recommended)
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Doctor
+
+# Check a specific host; SMB port 445 is checked too
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Doctor -Server HOST-PC
+
+# Snapshot / export a report / show help
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Action status
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Action report -Server HOST-PC -Share NAME
+powershell -ExecutionPolicy Bypass -File .\Menu.ps1 -Action help
+```
+
+| Option | Purpose |
+| --- | --- |
+| `-Doctor` | Pre-check + STATUS + diagnostics; changes nothing |
+| `-Action status` | Only a snapshot of this PC |
+| `-Action report` | Save a diagnostic report into the log folder |
+| `-Action help` | Show the option list |
+| `-Server HOST` | Host name/IP to check |
+| `-Share NAME` | Share name for the report |
+| `-Language id\|en` | Language for this session only |
+| `-ConfigPath PATH` | Use an alternate config file |
+
+**Unattended config** — create `%ProgramData%\PrinterShare\config.txt`:
+
+```text
+# Options for CLI / Doctor mode
+Language=id
+DoctorReport=1
+DoctorStrict=1
+```
+
+- `DoctorReport=1` saves a report automatically after `-Doctor`.
+- `DoctorStrict=1` makes `-Doctor` exit with **code 1** when a check is `FAIL` (useful for CI/monitoring alerts). Without it, the exit code is always `0`.
+- **Never put a password in this file.**
+- The config does not change the interactive menu; the menu language is still stored in `lang.txt`.
+
+**Last connection profile** is stored in `%ProgramData%\PrinterShare\last-connection.txt` with `Server`, `ShareName`, `User`, and `SavedAt`. It is written only after a verified connection, offered again on the next client connect, and can be cleared via menu `2` → `6`. Passwords are never written to this file.
 
 ---
 
@@ -307,6 +373,19 @@ This diagnostic script validates:
 
 ---
 
+## 🌳 Troubleshooting Tree
+
+When a printer is missing or nothing prints, follow the decision tree in
+[`docs/troubleshooting.en.md`](docs/troubleshooting.en.md) (Bahasa Indonesia:
+[`docs/troubleshooting.md`](docs/troubleshooting.md)). It includes a Mermaid
+flowchart, actual menu/Doctor output samples, and a symptom → action table.
+
+Always start with the safe step: run `Menu.ps1 -Doctor` on the affected PC. For
+errors `0x0000011b`/`0x00000bc4`, use HOST → `4` REPAIR; if you want to undo it,
+HOST → `5` ROLLBACK shows automatic `[OK]`/`[WARN]` verification.
+
+---
+
 ## 🔄 Rollback (Restore Defaults)
 
 Whenever a host script runs, a complete backup state is saved to `C:\ProgramData\PrinterShare\logs\`.
@@ -384,8 +463,18 @@ If Pester is not installed:
 Install-Module Pester -Scope CurrentUser -Force
 ```
 
-GitHub Actions CI (`.github/workflows/ci.yml`) runs these checks and tests
-automatically on every `push` and `pull request`.
+To measure test coverage of `Menu.ps1` (requires Pester 5.1+):
+
+```powershell
+.\tests\Run-Coverage.ps1 -MinimumCoverage 30
+```
+
+This runs the whole suite and writes a JaCoCo `coverage.xml` in the repository
+root. The default threshold is 30%; CI uses the same threshold and uploads the
+report as the `coverage-jacoco` artifact.
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs the checks, tests, and
+coverage automatically on every `push` and `pull request`.
 
 ---
 
